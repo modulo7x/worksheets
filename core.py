@@ -1,0 +1,103 @@
+"""Shared framework pieces for the worksheet app.
+
+To add a new worksheet type, drop a file in the modules/ directory that
+defines one subclass of Module. It will show up on the index page
+automatically (no restart needed, just reload the page).
+
+A module declares:
+    title        - name shown on the index page
+    description  - one-line blurb shown on the index page
+    options      - list of (name, type) pairs; type is "int", "float",
+                   "str" or "bool"
+    defaults     - optional dict of default values, keyed by option name
+    labels       - optional dict of friendlier form labels, keyed by name
+    emit(options) - takes a list of (key, value) pairs of user-supplied
+                   options and returns a complete, printable HTML page
+                   (use page() below). Raise ValueError with a readable
+                   message for bad input.
+"""
+from html import escape
+from urllib.parse import urlencode
+
+CASTS = {"int": int, "float": float, "str": str}
+FALSE_WORDS = ("", "0", "false", "off", "no")
+
+PAGE_CSS = """
+@page { margin: 0.6in; }
+body { font-family: Georgia, serif; max-width: 8in; margin: 0 auto;
+       padding: 1rem; color: #000; background: #fff; }
+.toolbar { display: flex; gap: 1rem; align-items: center;
+           padding: .5rem 0 1rem; font-family: sans-serif; }
+.toolbar button { font: inherit; padding: .3rem .9rem; }
+@media print {
+  .no-print { display: none !important; }
+  body { padding: 0; }
+}
+"""
+
+
+class Module:
+    title = "Untitled"
+    description = ""
+    options = []      # list of (name, type) pairs
+    defaults = {}
+    labels = {}
+    slug = ""         # set by the app from the module's file name
+
+    def label(self, name):
+        return self.labels.get(name, name.replace("_", " ").capitalize())
+
+    def parse(self, pairs):
+        """Turn a list of (key, value) string pairs into a dict of typed
+        values, applying defaults. Raises ValueError on bad input."""
+        raw = dict(pairs)  # if a key repeats, the last one wins
+        values = {}
+        for name, typ in self.options:
+            if typ == "bool":
+                values[name] = str(raw.get(name, "")).strip().lower() not in FALSE_WORDS
+                continue
+            text = str(raw.get(name, "")).strip()
+            if text == "":
+                values[name] = self.defaults.get(name, CASTS[typ]())
+                continue
+            try:
+                values[name] = CASTS[typ](text)
+            except ValueError:
+                raise ValueError(f"{self.label(name)} must be a valid {typ}.") from None
+        return values
+
+    def url(self, values, **overrides):
+        """URL of this module's worksheet for the given parsed values."""
+        merged = {**values, **overrides}
+        query = []
+        for name, typ in self.options:
+            val = merged[name]
+            if typ == "bool":
+                if val:
+                    query.append((name, "1"))
+            else:
+                query.append((name, str(val)))
+        return f"/m/{self.slug}/worksheet?{urlencode(query)}"
+
+    def emit(self, options):
+        raise NotImplementedError
+
+
+def page(title, body, css="", toolbar=""):
+    """Wrap worksheet content in a complete printable HTML page."""
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{escape(title)}</title>
+<style>{PAGE_CSS}{css}</style>
+</head>
+<body>
+<div class="toolbar no-print">
+  <button onclick="window.print()">Print</button>
+  {toolbar}
+</div>
+{body}
+</body>
+</html>
+"""
