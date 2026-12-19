@@ -161,4 +161,12 @@ def module_worksheet(slug):
 
 
 if __name__ == "__main__":
+    import os
+    import threading
+    import webbrowser
+
+    # Open the browser once. The debug reloader runs this block twice (parent
+    # and child process); only the parent has WERKZEUG_RUN_MAIN unset.
+    if os.environ.get("WERKZEUG_RUN_MAIN") != "true":
+        threading.Timer(1.5, webbrowser.open, args=["http://127.0.0.1:5000"]).start()
     app.run(debug=True)
