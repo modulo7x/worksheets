@@ -1,10 +1,12 @@
-import random
 from itertools import product
 
-from core import Module, page
+from core import Module, page, pick_problems
 
 LOW, HIGH = 0, 10  # range of both the subtrahend and the difference
-MAX_PROBLEMS = (HIGH - LOW + 1) ** 2  # 121: every (subtrahend, difference) pair
+# Each problem is (subtrahend, difference); the minuend is their sum, so it
+# ranges from 0 to 20.
+POOL = list(product(range(LOW, HIGH + 1), repeat=2))
+MAX_PROBLEMS = len(POOL)  # 121
 
 # Layout tiers so everything fits on one page:
 # (max problems, columns, font size, vertical gap between rows)
@@ -29,15 +31,9 @@ h1 { text-align: center; margin: 0 0 1.2rem; }
 class BasicSubtraction(Module):
     title = "Basic Subtraction"
     description = "Vertical subtraction problems where the number subtracted and the answer are each 0 to 10, up to 121 per page."
-    options = [
-        ("count", "int"),
-        ("allow_repeats", "bool"),
-    ]
-    defaults = {"count": 20, "allow_repeats": False}
-    labels = {
-        "count": f"Number of problems (1-{MAX_PROBLEMS})",
-        "allow_repeats": "Allow repeated problems",
-    }
+    options = [("count", "int")]
+    defaults = {"count": MAX_PROBLEMS}
+    labels = {"count": f"Number of problems (1-{MAX_PROBLEMS})"}
 
     def emit(self, options):
         v = self.parse(options)
@@ -45,12 +41,7 @@ class BasicSubtraction(Module):
         if not 1 <= count <= MAX_PROBLEMS:
             raise ValueError(f"Number of problems must be between 1 and {MAX_PROBLEMS}.")
 
-        # Each problem is (subtrahend, difference); the minuend is their sum,
-        # so it ranges from 0 to 20.
-        if v["allow_repeats"]:
-            pairs = [(random.randint(LOW, HIGH), random.randint(LOW, HIGH)) for _ in range(count)]
-        else:
-            pairs = random.sample(list(product(range(LOW, HIGH + 1), repeat=2)), count)
+        pairs = pick_problems(POOL, count)
 
         cols, font, gap = next(t[1:] for t in TIERS if count <= t[0])
 

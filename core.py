@@ -16,6 +16,7 @@ A module declares:
                    (use page() below). Raise ValueError with a readable
                    message for bad input.
 """
+import random
 from html import escape
 from urllib.parse import urlencode
 
@@ -34,6 +35,17 @@ body { font-family: Georgia, serif; max-width: 8in; margin: 0 auto;
   body { padding: 0; }
 }
 """
+
+
+def pick_problems(pool, count):
+    """Choose `count` problems from `pool`, in random order. No problem repeats
+    unless `count` exceeds the number of distinct problems in the pool; then
+    every distinct problem is used once and the extras are random repeats."""
+    if count <= len(pool):
+        return random.sample(pool, count)
+    picks = list(pool) + random.choices(pool, k=count - len(pool))
+    random.shuffle(picks)
+    return picks
 
 
 class Module:

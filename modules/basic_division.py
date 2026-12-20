@@ -1,9 +1,7 @@
-import random
-
-from core import Module, page
+from core import Module, page, pick_problems
 
 LOW, HIGH = 0, 10  # range of both the divisor and the quotient
-MAX_PROBLEMS = 121  # most problems on one page (needs "allow repeats" to reach)
+MAX_PROBLEMS = 121  # most problems that fit on one page (the 110 distinct ones plus a few repeats)
 
 # Every (dividend, divisor) pair with no remainder. A divisor of 0 is
 # impossible (division by zero), so divisors run 1-10; quotients run 0-10.
@@ -37,15 +35,9 @@ h1 { text-align: center; margin: 0 0 1.2rem; }
 class BasicDivision(Module):
     title = "Basic Division"
     description = "Long-division style problems with no remainder, where the divisor and answer are each at most 10, up to 121 per page."
-    options = [
-        ("count", "int"),
-        ("allow_repeats", "bool"),
-    ]
-    defaults = {"count": 20, "allow_repeats": False}
-    labels = {
-        "count": f"Number of problems (1-{MAX_PROBLEMS})",
-        "allow_repeats": "Allow repeated problems",
-    }
+    options = [("count", "int")]
+    defaults = {"count": len(POOL)}  # every distinct problem: 110
+    labels = {"count": f"Number of problems (1-{MAX_PROBLEMS})"}
 
     def emit(self, options):
         v = self.parse(options)
@@ -53,15 +45,7 @@ class BasicDivision(Module):
         if not 1 <= count <= MAX_PROBLEMS:
             raise ValueError(f"Number of problems must be between 1 and {MAX_PROBLEMS}.")
 
-        if v["allow_repeats"]:
-            probs = random.choices(POOL, k=count)
-        elif count > len(POOL):
-            raise ValueError(
-                f"There are only {len(POOL)} different problems. "
-                "Allow repeated problems to make more."
-            )
-        else:
-            probs = random.sample(POOL, count)
+        probs = pick_problems(POOL, count)
 
         cols, font, gap = next(t[1:] for t in TIERS if count <= t[0])
 
