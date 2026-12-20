@@ -18,6 +18,11 @@ if errorlevel 1 (
     exit /b 1
 )
 
+if not exist "static\mathjax\tex-svg.js" (
+    echo Downloading a local copy of MathJax - needs internet, first run only...
+    ".venv\Scripts\python.exe" fetch_mathjax.py
+)
+
 echo Starting the worksheet app at http://127.0.0.1:5000 - close this window to stop it.
 ".venv\Scripts\python.exe" app.py
 pause

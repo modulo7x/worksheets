@@ -21,15 +21,14 @@ CSS = """
 h1 { text-align: center; margin: 0 0 1.2rem; }
 .grid { display: grid; break-inside: avoid; }
 .cell { display: flex; justify-content: center; }
-.problem { display: flex; align-items: flex-end; font-family: "Courier New", monospace;
-           font-size: var(--fs); line-height: 1.3; white-space: nowrap; }
-.b { width: 2ch; text-align: right; padding-right: .4ch; }
-.br { display: flex; flex-direction: column; }
-.q { min-height: 1.3em; }
-.a { width: 3ch; text-align: right; padding-left: .4ch;
-     border-top: 2px solid #000; border-left: 2px solid #000;
-     border-top-left-radius: .4em; }
+.problem { font-size: var(--fs); line-height: 1.3; white-space: nowrap; }
+.q { min-height: 1.3em; }  /* empty space above the bracket for the answer */
 """
+
+
+def tex(divisor, dividend):
+    """TeX for one long-division problem, e.g. 8 )56 (MathJax's enclose extension)."""
+    return r"\(" + str(divisor) + r"\enclose{longdiv}{" + str(dividend) + r"}\)"
 
 
 class BasicDivision(Module):
@@ -49,13 +48,12 @@ class BasicDivision(Module):
 
         cols, font, gap = next(t[1:] for t in TIERS if count <= t[0])
 
-        # Bracket style: divisor to the left, dividend under the bracket,
-        # empty space above the bracket for the answer.
+        # Each problem: blank space for the answer, then the bracket drawn by
+        # MathJax (divisor on the left, dividend under the bracket).
         cells = "".join(
             f'<div class="cell"><div class="problem">'
-            f'<span class="b">{divisor}</span>'
-            f'<span class="br"><span class="q">&nbsp;</span>'
-            f'<span class="a">{dividend}</span></span>'
+            f'<div class="q">&nbsp;</div>'
+            f'<div>{tex(divisor, dividend)}</div>'
             f'</div></div>'
             for dividend, divisor in probs
         )
@@ -64,4 +62,4 @@ class BasicDivision(Module):
             f'<div class="grid" style="grid-template-columns:repeat({cols},1fr);'
             f'gap:{gap} 0.5rem;--fs:{font}">{cells}</div>'
         )
-        return page("Division worksheet", body, css=CSS)
+        return page("Division worksheet", body, css=CSS, math=True)

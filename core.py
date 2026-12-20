@@ -18,6 +18,7 @@ A module declares:
 """
 import random
 from html import escape
+from pathlib import Path
 from urllib.parse import urlencode
 
 CASTS = {"int": int, "float": float, "str": str}
@@ -95,21 +96,64 @@ class Module:
         raise NotImplementedError
 
 
-def page(title, body, css="", toolbar=""):
-    """Wrap worksheet content in a complete printable HTML page."""
+MATHJAX_VERSION = "4.0.0"  # pinned; used for the CDN URL and by fetch_mathjax.py
+_LOCAL_MATHJAX = Path(__file__).parent / "static" / "mathjax" / "tex-svg.js"
+
+MATH_HEAD = """<script>
+window.MathJax = {
+  loader: {load: ['[tex]/enclose']},
+  tex: {packages: {'[+]': ['enclose']}}
+};
+</script>
+<script defer src="__SRC__"></script>"""
+
+# Keeps the Print button disabled until MathJax has finished typesetting.
+MATH_GATE = """<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var btn = document.getElementById('print-btn');
+  var note = document.getElementById('print-note');
+  if (window.MathJax && MathJax.startup && MathJax.startup.promise) {
+    MathJax.startup.promise
+      .then(function () { btn.disabled = false; })
+      .catch(function () { note.textContent = 'Math rendering failed.'; });
+  } else {
+    note.textContent = 'The math library could not be loaded. Check your internet connection, or run fetch_mathjax.py to install a local copy.';
+  }
+});
+</script>"""
+
+
+def mathjax_src():
+    """Prefer the local copy (see fetch_mathjax.py); fall back to the CDN."""
+    if _LOCAL_MATHJAX.exists():
+        return "/static/mathjax/tex-svg.js"
+    return f"https://cdn.jsdelivr.net/npm/mathjax@{MATHJAX_VERSION}/tex-svg.js"
+
+
+def page(title, body, css="", toolbar="", math=False):
+    """Wrap worksheet content in a complete printable HTML page. Pass
+    math=True if the body contains TeX in \\( ... \\) delimiters for MathJax
+    to typeset (Print stays disabled until it has finished)."""
+    math_head = MATH_HEAD.replace("__SRC__", mathjax_src()) if math else ""
+    math_gate = MATH_GATE if math else ""
+    print_button = ('<button id="print-btn" onclick="window.print()"'
+                    + (" disabled" if math else "") + ">Print</button>")
+    print_note = '<span id="print-note"></span>' if math else ""
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>{escape(title)}</title>
 <style>{PAGE_CSS}{css}</style>
+{math_head}
 </head>
 <body>
 <div class="toolbar no-print">
-  <button onclick="window.print()">Print</button>
+  {print_button}{print_note}
   {toolbar}
 </div>
 {body}
+{math_gate}
 </body>
 </html>
 """
