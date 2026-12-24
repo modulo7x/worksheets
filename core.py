@@ -15,6 +15,10 @@ A module declares:
                    options and returns a complete, printable HTML page
                    (use page() below). Raise ValueError with a readable
                    message for bad input.
+
+Modules that call an LLM should also declare a ("show_prompt", "bool")
+option. When it is set, emit() returns prompt_page() with the messages that
+would have been sent, and makes no LLM call.
 """
 import random
 from html import escape
@@ -128,6 +132,26 @@ def mathjax_src():
     if _LOCAL_MATHJAX.exists():
         return "/static/mathjax/tex-svg.js"
     return f"https://cdn.jsdelivr.net/npm/mathjax@{MATHJAX_VERSION}/tex-svg.js"
+
+
+PROMPT_CSS = """
+pre { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #999;
+      padding: .8rem; font: .9rem/1.4 Consolas, monospace; }
+"""
+
+
+def prompt_page(messages, details=()):
+    """Page showing an LLM request instead of sending it. `messages` is the
+    chat message list; `details` is optional (name, value) pairs such as the
+    model and server address."""
+    info = "".join(f"<li>{escape(str(k))}: {escape(str(v))}</li>" for k, v in details)
+    blocks = "".join(
+        f"<h2>{escape(m['role'].capitalize())} message</h2>"
+        f"<pre>{escape(m['content'])}</pre>"
+        for m in messages
+    )
+    body = f"<h1>LLM prompt (not sent)</h1><ul>{info}</ul>{blocks}"
+    return page("LLM prompt", body, css=PROMPT_CSS)
 
 
 def page(title, body, css="", toolbar="", math=False):
