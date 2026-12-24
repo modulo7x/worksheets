@@ -1,12 +1,20 @@
 """Shared framework pieces for the worksheet app.
 
-To add a new worksheet type, drop a file in the modules/ directory that
+To add a new worksheet type, drop a file in the modules/ directory (or one of
+its subfolders) that
 defines one subclass of Module. It will show up on the index page
 automatically (no restart needed, just reload the page).
+
+A module's folder sets the heading it is grouped under on the index page:
+modules/basic_arithmetic/ is "Basic Arithmetic" (or the `title` set in that
+folder's __init__.py, which every folder needs), and files directly in
+modules/ are "Miscellaneous". File names must be unique across folders.
 
 A module declares:
     title        - name shown on the index page
     description  - one-line blurb shown on the index page
+    order        - optional position within the category; lower numbers come
+                   first (default 100), ties are sorted by title
     options      - list of (name, type) pairs; type is "int", "float",
                    "str" or "bool"
     defaults     - optional dict of default values, keyed by option name
@@ -25,6 +33,7 @@ from html import escape
 from pathlib import Path
 from urllib.parse import urlencode
 
+DEFAULT_CATEGORY = "Miscellaneous"
 CASTS = {"int": int, "float": float, "str": str}
 FALSE_WORDS = ("", "0", "false", "off", "no")
 
@@ -56,6 +65,8 @@ def pick_problems(pool, count):
 class Module:
     title = "Untitled"
     description = ""
+    category = DEFAULT_CATEGORY  # set by the app from the module's folder
+    order = 100
     options = []      # list of (name, type) pairs
     defaults = {}
     labels = {}

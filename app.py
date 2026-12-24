@@ -5,7 +5,7 @@ from flask import Flask, abort, render_template, request
 from jinja2 import DictLoader
 
 import modules
-from core import Module
+from core import DEFAULT_CATEGORY, Module
 
 app = Flask(__name__)
 
@@ -38,9 +38,11 @@ TEMPLATES = {
 
     "index.html": """{% extends "layout.html" %}{% block body %}
 <h1>Math Worksheets</h1>
-{% if mods %}
+{% if groups %}
+{% for category, items in groups %}
+<h2>{{ category }}</h2>
 <ul class="modules">
-{% for slug, m in mods.items() %}
+{% for slug, m in items %}
   <li>
     <div><a href="{{ url_for('module_form', slug=slug) }}">{{ m.title }}</a>
       {% if m.description %}<div class="desc">{{ m.description }}</div>{% endif %}</div>
@@ -48,6 +50,7 @@ TEMPLATES = {
   </li>
 {% endfor %}
 </ul>
+{% endfor %}
 {% else %}
 <p>No modules found in the modules directory.</p>
 {% endif %}
@@ -79,25 +82,53 @@ app.jinja_loader = DictLoader(TEMPLATES)
 
 
 def load_modules():
-    """Find every Module subclass in the modules package (one per file).
-    Returns (modules by slug, load errors by slug). Re-scanned on each
-    request so new module files appear without restarting."""
+    """Find every Module subclass (one per file) in the modules package and its
+    subfolders. A subfolder is a category, named after the folder unless its
+    __init__.py sets `title`. Returns (modules by slug, load errors by name).
+    Re-scanned on each request so new module files appear without restarting."""
     importlib.invalidate_caches()
     found, errors = {}, {}
-    for info in sorted(pkgutil.iter_modules(modules.__path__), key=lambda i: i.name):
-        try:
-            mod = importlib.import_module(f"modules.{info.name}")
-        except Exception as exc:  # a broken module shouldn't take down the app
-            errors[info.name] = f"{type(exc).__name__}: {exc}"
-            continue
-        for obj in vars(mod).values():
-            if (isinstance(obj, type) and issubclass(obj, Module)
-                    and obj is not Module and obj.__module__ == mod.__name__):
-                inst = obj()
-                inst.slug = info.name
-                found[info.name] = inst
-                break
+
+    def scan(paths, prefix, category=None):
+        for info in sorted(pkgutil.iter_modules(paths), key=lambda i: i.name):
+            name = prefix + info.name  # e.g. basic_arithmetic.basic_addition
+            try:
+                mod = importlib.import_module(f"modules.{name}")
+            except Exception as exc:  # a broken module shouldn't take down the app
+                errors[name] = f"{type(exc).__name__}: {exc}"
+                continue
+            if info.ispkg:
+                if category is None:  # only one level of folders
+                    heading = getattr(mod, "title", info.name.replace("_", " ").title())
+                    scan(mod.__path__, f"{name}.", heading)
+                continue
+            for obj in vars(mod).values():
+                if (isinstance(obj, type) and issubclass(obj, Module)
+                        and obj is not Module and obj.__module__ == mod.__name__):
+                    if info.name in found:  # the file name is the URL
+                        errors[name] = f"another module is already named {info.name}"
+                    else:
+                        inst = obj()
+                        inst.slug = info.name
+                        inst.category = category or DEFAULT_CATEGORY
+                        found[info.name] = inst
+                    break
+
+    scan(modules.__path__, "")
     return found, errors
+
+
+def group_modules(mods):
+    """[(category, [(slug, module), ...]), ...], with categories in
+    alphabetical order except that the default one always comes last. Within a
+    category, modules are sorted by their order, then title."""
+    groups = {}
+    for slug, m in mods.items():
+        groups.setdefault(m.category, []).append((slug, m))
+    for items in groups.values():
+        items.sort(key=lambda item: (item[1].order, item[1].title.lower()))
+    return sorted(groups.items(),
+                  key=lambda g: (g[0] == DEFAULT_CATEGORY, g[0].lower()))
 
 
 def get_module(slug):
@@ -142,7 +173,8 @@ def render_form(slug, m, error=None, status=200):
 @app.route("/")
 def index():
     mods, errors = load_modules()
-    return render_template("index.html", title="Home", mods=mods, errors=errors)
+    return render_template("index.html", title="Home",
+                           groups=group_modules(mods), errors=errors)
 
 
 @app.route("/m/<slug>")

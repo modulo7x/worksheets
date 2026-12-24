@@ -2,8 +2,8 @@ from itertools import product
 
 from core import Module, page, pick_problems
 
-LOW, HIGH = 0, 10  # range of both factors
-POOL = list(product(range(LOW, HIGH + 1), repeat=2))  # every ordered pair of factors
+LOW, HIGH = 0, 10
+POOL = list(product(range(LOW, HIGH + 1), repeat=2))  # every ordered pair of addends
 MAX_PROBLEMS = len(POOL)  # 121
 
 # Layout tiers so everything fits on one page:
@@ -26,9 +26,10 @@ h1 { text-align: center; margin: 0 0 1.2rem; }
 """
 
 
-class BasicMultiplication(Module):
-    title = "Basic Multiplication"
-    description = "Vertical multiplication problems with factors from 0 to 10, up to 121 per page."
+class BasicAddition(Module):
+    title = "Basic Addition"
+    order = 10
+    description = "Vertical addition problems with addends from 0 to 10, up to 121 per page."
     options = [("count", "int")]
     defaults = {"count": MAX_PROBLEMS}
     labels = {"count": f"Number of problems (1-{MAX_PROBLEMS})"}
@@ -46,14 +47,14 @@ class BasicMultiplication(Module):
         cells = "".join(
             f'<div class="cell"><div class="problem">'
             f'<div>{a}</div>'
-            f'<div class="row"><span>&times;</span><span>{b}</span></div>'
+            f'<div class="row"><span>+</span><span>{b}</span></div>'
             f'<div class="ans">&nbsp;</div>'
             f'</div></div>'
             for a, b in probs
         )
         body = (
-            '<h1>Multiplication</h1>'
+            '<h1>Addition</h1>'
             f'<div class="grid" style="grid-template-columns:repeat({cols},1fr);'
             f'gap:{gap} 0.5rem;--fs:{font}">{cells}</div>'
         )
-        return page("Multiplication worksheet", body, css=CSS)
+        return page("Addition worksheet", body, css=CSS)

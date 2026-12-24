@@ -2,10 +2,8 @@ from itertools import product
 
 from core import Module, page, pick_problems
 
-LOW, HIGH = 0, 10  # range of both the subtrahend and the difference
-# Each problem is (subtrahend, difference); the minuend is their sum, so it
-# ranges from 0 to 20.
-POOL = list(product(range(LOW, HIGH + 1), repeat=2))
+LOW, HIGH = 0, 10  # range of both factors
+POOL = list(product(range(LOW, HIGH + 1), repeat=2))  # every ordered pair of factors
 MAX_PROBLEMS = len(POOL)  # 121
 
 # Layout tiers so everything fits on one page:
@@ -28,9 +26,10 @@ h1 { text-align: center; margin: 0 0 1.2rem; }
 """
 
 
-class BasicSubtraction(Module):
-    title = "Basic Subtraction"
-    description = "Vertical subtraction problems where the number subtracted and the answer are each 0 to 10, up to 121 per page."
+class BasicMultiplication(Module):
+    title = "Basic Multiplication"
+    order = 30
+    description = "Vertical multiplication problems with factors from 0 to 10, up to 121 per page."
     options = [("count", "int")]
     defaults = {"count": MAX_PROBLEMS}
     labels = {"count": f"Number of problems (1-{MAX_PROBLEMS})"}
@@ -41,21 +40,21 @@ class BasicSubtraction(Module):
         if not 1 <= count <= MAX_PROBLEMS:
             raise ValueError(f"Number of problems must be between 1 and {MAX_PROBLEMS}.")
 
-        pairs = pick_problems(POOL, count)
+        probs = pick_problems(POOL, count)
 
         cols, font, gap = next(t[1:] for t in TIERS if count <= t[0])
 
         cells = "".join(
             f'<div class="cell"><div class="problem">'
-            f'<div>{sub + diff}</div>'
-            f'<div class="row"><span>&minus;</span><span>{sub}</span></div>'
+            f'<div>{a}</div>'
+            f'<div class="row"><span>&times;</span><span>{b}</span></div>'
             f'<div class="ans">&nbsp;</div>'
             f'</div></div>'
-            for sub, diff in pairs
+            for a, b in probs
         )
         body = (
-            '<h1>Subtraction</h1>'
+            '<h1>Multiplication</h1>'
             f'<div class="grid" style="grid-template-columns:repeat({cols},1fr);'
             f'gap:{gap} 0.5rem;--fs:{font}">{cells}</div>'
         )
-        return page("Subtraction worksheet", body, css=CSS)
+        return page("Multiplication worksheet", body, css=CSS)
