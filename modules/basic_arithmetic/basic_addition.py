@@ -28,7 +28,6 @@ h1 { text-align: center; margin: 0 0 1.2rem; }
 
 class BasicAddition(Module):
     title = "Basic Addition"
-    order = 10
     description = "Vertical addition problems with addends from 0 to 10, up to 121 per page."
     options = [("count", "int")]
     defaults = {"count": MAX_PROBLEMS}

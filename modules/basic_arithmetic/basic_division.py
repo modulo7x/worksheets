@@ -33,7 +33,6 @@ def tex(divisor, dividend):
 
 class BasicDivision(Module):
     title = "Basic Division"
-    order = 40
     description = "Long-division style problems with no remainder, where the divisor and answer are each at most 10, up to 121 per page."
     options = [("count", "int")]
     defaults = {"count": len(POOL)}  # every distinct problem: 110

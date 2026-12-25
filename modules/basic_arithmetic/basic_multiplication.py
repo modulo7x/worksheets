@@ -28,7 +28,6 @@ h1 { text-align: center; margin: 0 0 1.2rem; }
 
 class BasicMultiplication(Module):
     title = "Basic Multiplication"
-    order = 30
     description = "Vertical multiplication problems with factors from 0 to 10, up to 121 per page."
     options = [("count", "int")]
     defaults = {"count": MAX_PROBLEMS}

@@ -30,7 +30,6 @@ h1 { text-align: center; margin: 0 0 1.2rem; }
 
 class BasicSubtraction(Module):
     title = "Basic Subtraction"
-    order = 20
     description = "Vertical subtraction problems where the number subtracted and the answer are each 0 to 10, up to 121 per page."
     options = [("count", "int")]
     defaults = {"count": MAX_PROBLEMS}

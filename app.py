@@ -89,7 +89,7 @@ def load_modules():
     importlib.invalidate_caches()
     found, errors = {}, {}
 
-    def scan(paths, prefix, category=None):
+    def scan(paths, prefix, category=None, order=()):
         for info in sorted(pkgutil.iter_modules(paths), key=lambda i: i.name):
             name = prefix + info.name  # e.g. basic_arithmetic.basic_addition
             try:
@@ -100,7 +100,7 @@ def load_modules():
             if info.ispkg:
                 if category is None:  # only one level of folders
                     heading = getattr(mod, "title", info.name.replace("_", " ").title())
-                    scan(mod.__path__, f"{name}.", heading)
+                    scan(mod.__path__, f"{name}.", heading, getattr(mod, "order", ()))
                 continue
             for obj in vars(mod).values():
                 if (isinstance(obj, type) and issubclass(obj, Module)
@@ -111,10 +111,12 @@ def load_modules():
                         inst = obj()
                         inst.slug = info.name
                         inst.category = category or DEFAULT_CATEGORY
+                        inst.order = (order.index(info.name) if info.name in order
+                                      else len(order))  # unlisted ones go last
                         found[info.name] = inst
                     break
 
-    scan(modules.__path__, "")
+    scan(modules.__path__, "", order=getattr(modules, "order", ()))
     return found, errors
 
 

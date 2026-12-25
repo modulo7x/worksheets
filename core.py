@@ -9,12 +9,12 @@ A module's folder sets the heading it is grouped under on the index page:
 modules/basic_arithmetic/ is "Basic Arithmetic" (or the `title` set in that
 folder's __init__.py, which every folder needs), and files directly in
 modules/ are "Miscellaneous". File names must be unique across folders.
+To order a heading's modules, set `order` in that folder's __init__.py to a
+list of file names (without .py); unlisted ones follow, sorted by title.
 
 A module declares:
     title        - name shown on the index page
     description  - one-line blurb shown on the index page
-    order        - optional position within the category; lower numbers come
-                   first (default 100), ties are sorted by title
     options      - list of (name, type) pairs; type is "int", "float",
                    "str" or "bool"
     defaults     - optional dict of default values, keyed by option name
@@ -66,7 +66,7 @@ class Module:
     title = "Untitled"
     description = ""
     category = DEFAULT_CATEGORY  # set by the app from the module's folder
-    order = 100
+    order = 0  # set by the app from the folder's `order` list
     options = []      # list of (name, type) pairs
     defaults = {}
     labels = {}
